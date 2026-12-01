@@ -14,7 +14,7 @@
 
     navLinks.forEach(l => l.classList.remove('active'));
     sections.forEach(s => s.classList.remove('active'));
-    const activeLink = document.querySelector(`[data-target="${targetId}"]`);
+    const activeLink = Array.from(navLinks).find(link => link.dataset.target === targetId);
     activeLink?.classList.add('active');
     navLinks.forEach(link => link.setAttribute('aria-current', link === activeLink ? 'page' : 'false'));
     targetSection.classList.add('active');

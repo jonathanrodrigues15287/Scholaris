@@ -162,13 +162,13 @@
               <div class="attendance-record-main">
                 <div class="attendance-record-heading">
                   <strong>${escapeHtml(r.course || 'No Course')}</strong>
-                  <span class="badge ${getStatusBadgeClass(r.status)}">${getStatusLabel(r.status)}</span>
+                  <span class="badge ${getStatusBadgeClass(r.status)}">${escapeHtml(getStatusLabel(r.status))}</span>
                 </div>
                 <span class="attendance-record-date">
                   <i class="ph ph-calendar"></i> ${dayStr}, ${dateStr}
                 </span>
               </div>
-              <button class="icon-btn attendance-delete" data-action="delete" data-id="${r.id || ''}" data-date="${escapeHtml(r.date)}" data-course="${escapeHtml(r.course || '')}" title="Delete record">
+              <button class="icon-btn attendance-delete" data-action="delete" data-id="${escapeHtml(r.id || '')}" data-date="${escapeHtml(r.date)}" data-course="${escapeHtml(r.course || '')}" title="Delete record">
                 <i class="ph ph-trash"></i>
               </button>
             </div>

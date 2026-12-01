@@ -53,6 +53,7 @@
   const modalFaculty = document.getElementById('tt-modal-faculty');
   const modalColorVal = document.getElementById('tt-modal-color-value');
   const modalColors = document.querySelectorAll('.color-btn');
+  const timetableColors = new Set(['blue', 'green', 'purple', 'orange', 'pink', 'yellow']);
   const modalSaveBtn = document.getElementById('tt-modal-save');
   const modalCancelBtn = document.getElementById('tt-modal-cancel');
   const modalDeleteBtn = document.getElementById('tt-modal-delete');
@@ -662,9 +663,13 @@
     return `${h}:${m.toString().padStart(2, '0')} ${ampm}`;
   }
 
+  function safeTimetableColor(color) {
+    return timetableColors.has(color) ? color : 'blue';
+  }
+
   function buildEventChip(event) {
     const wrap = document.createElement('div');
-    wrap.className = `tt-chip tt-chip-${event.color || 'blue'}`;
+    wrap.classList.add('tt-chip', `tt-chip-${safeTimetableColor(event.color)}`);
     wrap.draggable = true;
     wrap.dataset.eventId = event.id;
     wrap.innerHTML = `
@@ -771,6 +776,7 @@
   }
 
   function setColor(color) {
+    color = safeTimetableColor(color);
     modalColorVal.value = color;
     modalColors.forEach(b => {
       b.classList.toggle('active', b.dataset.color === color);
@@ -1082,16 +1088,19 @@
         'Enjoy your free time! Check back tomorrow.'
       );
     } else {
-      list.innerHTML = upcoming.slice(0, 3).map(u => `
+      list.innerHTML = upcoming.slice(0, 3).map(u => {
+        const color = safeTimetableColor(u.color);
+        return `
         <li class="mock-list-item">
           <div>
             <strong>${escapeHtml(u.subject)}</strong>
             <span class="tt-upcoming-day">(${u.dayLabel})</span>
             ${u.room ? `<div class="tt-upcoming-room"><i class="ph ph-map-pin"></i> ${escapeHtml(u.room)}</div>` : ''}
           </div>
-          <span class="badge badge-${u.color || 'blue'}">${format12H(u.startTime)} - ${format12H(u.endTime)}</span>
+          <span class="badge badge-${color}">${format12H(u.startTime)} - ${format12H(u.endTime)}</span>
         </li>
-      `).join('');
+      `;
+      }).join('');
     }
   }
 

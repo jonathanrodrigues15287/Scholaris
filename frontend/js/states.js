@@ -13,15 +13,19 @@ statesNamespace.utils.states = (function () {
    * @param {string} icon     — Phosphor icon class (e.g. 'ph ph-list-checks')
    * @param {string} title    — Primary message
    * @param {string} [body]   — Optional sub-message
-   * @param {string} [action] — Optional HTML for a CTA button
+   * @param {string} [actionLabel] — Optional plain-text action label
+   * @param {string} [actionId] — Optional ID for the action button
    */
-  function empty(icon, title, body = '', action = '') {
+  function empty(icon, title, body = '', actionLabel = '', actionId = '') {
+    const action = actionLabel
+      ? `<div class="state-action"><button type="button" class="btn"${actionId ? ` id="${escapeHtml(actionId)}"` : ''}><i class="ph ph-plus" aria-hidden="true"></i> ${escapeHtml(actionLabel)}</button></div>`
+      : '';
     return `
       <li class="state-block empty-block">
-        <i class="${icon}" aria-hidden="true"></i>
-        <p class="state-title">${title}</p>
-        ${body   ? `<p class="state-body">${body}</p>` : ''}
-        ${action ? `<div class="state-action">${action}</div>` : ''}
+        <i class="${escapeHtml(icon)}" aria-hidden="true"></i>
+        <p class="state-title">${escapeHtml(title)}</p>
+        ${body   ? `<p class="state-body">${escapeHtml(body)}</p>` : ''}
+        ${action}
       </li>`;
   }
 
@@ -33,7 +37,7 @@ statesNamespace.utils.states = (function () {
     return `
       <li class="state-block loading-block" aria-live="polite">
         <span class="state-spinner" aria-hidden="true"></span>
-        <p class="state-title">${label}</p>
+        <p class="state-title">${escapeHtml(label)}</p>
       </li>`;
   }
 
@@ -51,14 +55,14 @@ statesNamespace.utils.states = (function () {
    */
   function error(message = "Something went wrong.", retryId = '') {
     const retryBtn = retryId
-      ? `<button class="btn btn-secondary state-retry-btn" id="${retryId}">
+      ? `<button class="btn btn-secondary state-retry-btn" id="${escapeHtml(retryId)}">
            <i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i> Try Again
          </button>`
       : '';
     return `
       <li class="state-block error-block">
         <i class="ph ph-warning-circle" aria-hidden="true"></i>
-        <p class="state-title">${message}</p>
+        <p class="state-title">${escapeHtml(message)}</p>
         ${retryBtn ? `<div class="state-action">${retryBtn}</div>` : ''}
       </li>`;
   }
@@ -76,7 +80,7 @@ statesNamespace.utils.confirm = function (message, { title = 'Please confirm', c
         <p class="text-secondary">${escapeHtml(message)}</p>
         <footer class="flex-end mt-1-5">
           <button type="button" class="btn btn-secondary" data-confirm-cancel>Cancel</button>
-          <button type="button" class="btn ${danger ? 'btn-danger' : ''}" data-confirm-ok>${confirmLabel}</button>
+          <button type="button" class="btn ${danger ? 'btn-danger' : ''}" data-confirm-ok>${escapeHtml(confirmLabel)}</button>
         </footer>
       </dialog>`;
     document.body.appendChild(overlay);

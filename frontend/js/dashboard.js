@@ -143,7 +143,11 @@
   function renderRecommendations(data) {
     const targets = { deadline: 'assignments', attendance: 'attendance', consistency: 'study' };
     renderList('dashboard-recommendations', data.recommendations || [], 'No urgent recommendations.', item => `<li class="mock-list-item"><span><strong>${escapeHtml(item.title)}</strong><span class="dashboard-class-meta">${escapeHtml(item.reason)}</span></span><button type="button" class="btn btn-secondary dashboard-action" data-target="${targets[item.type] || 'dashboard'}">${escapeHtml(item.action)}</button></li>`, 'ph-sparkle');
-    document.querySelectorAll('.dashboard-action').forEach(button => button.addEventListener('click', () => document.querySelector(`[data-target="${button.dataset.target}"]`)?.click()));
+    document.querySelectorAll('.dashboard-action').forEach(button => button.addEventListener('click', () => {
+      const target = Array.from(document.querySelectorAll('.sidebar .nav-link'))
+        .find(link => link.dataset.target === button.dataset.target);
+      target?.click();
+    }));
   }
 
   async function loadDashboard() {

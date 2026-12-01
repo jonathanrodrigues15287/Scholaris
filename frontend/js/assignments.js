@@ -6,6 +6,7 @@
   const { escapeHtml } = window.ScholarisUtils;
   const ScholarisStateApi = window.ScholarisStateApi;
   const ScholarisApi = window.ScholarisApi;
+  const validPriorities = new Set(['low', 'medium', 'high']);
   const list = document.getElementById('assignments-list');
   const submittedSection = document.getElementById('submitted-assignments-section');
   const submittedList = document.getElementById('submitted-assignments-list');
@@ -55,8 +56,14 @@
     const isoDate = dateToIso(rawDate);
     
     const autoPrio = calculateAutoPriority(isoDate, pendingCount);
-    
-    autoBadge.innerHTML = `<i class="ph-fill ph-flag priority-${autoPrio}"></i> Auto: ${autoPrio.charAt(0).toUpperCase() + autoPrio.slice(1)}`;
+    const icon = document.createElement('i');
+    icon.classList.add('ph-fill', 'ph-flag');
+    if (validPriorities.has(autoPrio)) icon.classList.add(`priority-${autoPrio}`);
+    const label = String(autoPrio || '');
+    autoBadge.replaceChildren(
+      icon,
+      document.createTextNode(` Auto: ${label.charAt(0).toUpperCase() + label.slice(1)}`)
+    );
     autoBadge.hidden = false;
   }
 
@@ -295,9 +302,8 @@
           'ph ph-list-checks',
           'No assignments yet',
           'Add your first assignment to get started.',
-          `<button class="btn" id="assignments-empty-cta">
-             <i class="ph ph-plus" aria-hidden="true"></i> Add Assignment
-           </button>`
+          'Add Assignment',
+          'assignments-empty-cta'
         );
         // Wire up CTA
         document.getElementById('assignments-empty-cta')?.addEventListener('click', () => {
@@ -365,6 +371,7 @@
         
         container.innerHTML = taskArray.map((t) => {
           const origIdx = t._origIndex;
+          const priority = validPriorities.has(t.priority) ? t.priority : '';
           return `
           <li class="mock-list-item ${t.done ? 'task-done' : ''}">
             <div class="task-left">
@@ -372,7 +379,7 @@
                 <i class="ph${t.done ? '-fill ph-check-circle' : ' ph-circle'}"></i>
               </button>
               <span class="task-title">${escapeHtml(t.title)}</span>
-              ${t.priority ? `<i class="ph-fill ph-flag priority-${t.priority}" title="Priority: ${t.priority}"></i>` : ''}
+              ${priority ? `<i class="ph-fill ph-flag priority-${priority}" title="Priority: ${priority}"></i>` : ''}
             </div>
             <div class="task-right">
               ${['pending', 'retryable', 'syncing'].includes(t.syncState) ? '<span class="badge badge-yellow" title="Waiting for server confirmation">Syncing</span>' : ''}
@@ -430,15 +437,18 @@
         'No pending deadlines.'
       );
     } else {
-      deadlineList.innerHTML = pending.map(t => `
+      deadlineList.innerHTML = pending.map(t => {
+        const priority = validPriorities.has(t.priority) ? t.priority : '';
+        return `
         <li class="mock-list-item">
           <span class="deadline-title">
             ${escapeHtml(t.title)}
-            ${t.priority ? `<i class="ph-fill ph-flag priority-${t.priority}" title="Priority: ${t.priority}"></i>` : ''}
+            ${priority ? `<i class="ph-fill ph-flag priority-${priority}" title="Priority: ${priority}"></i>` : ''}
           </span>
           <span class="badge ${getBadgeClass(t.due)}">${getBadgeLabel(t.due)}</span>
         </li>
-      `).join('');
+      `;
+      }).join('');
     }
   }
 

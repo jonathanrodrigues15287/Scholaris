@@ -103,3 +103,78 @@ test('a second tab shares the browser session and CSRF cookies', async ({ page, 
   expect(firstCookies.some(cookie => cookie.name === 'access_token')).toBeTruthy();
   expect(secondCookies.some(cookie => cookie.name === 'csrf_token')).toBeTruthy();
 });
+
+test('assignment titles render HTML-like content as text', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__xssProbe = false;
+  });
+  await register(page, 'xss');
+  await openAssignments(page);
+
+  const title = '<svg onload="window.__xssProbe = true"></svg>';
+  await page.fill('#assignment-title', title);
+  await page.click('#add-assignment-btn');
+
+  await expect(page.locator('#assignments-list')).toContainText(title);
+  await expect(page.locator('#assignments-list svg')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.__xssProbe)).toBe(false);
+});
+
+test('malformed assignment priority cannot inject markup or attributes', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__xssProbe = false;
+  });
+  await register(page, 'xss-priority');
+  await openAssignments(page);
+  await page.evaluate(() => {
+    window.ScholarisStateApi.set('assignments', [{
+      id: 1,
+      title: 'Priority rendering check',
+      priority: 'high"><svg onload="window.__xssProbe = true">',
+      due: '',
+      done: false,
+      submitted: false,
+      priorityMode: 'manual'
+    }]);
+    window.Scholaris.utils.render.assignments();
+  });
+
+  await expect(page.locator('#assignments-list')).toContainText('Priority rendering check');
+  await expect(page.locator('#assignments-list svg')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.__xssProbe)).toBe(false);
+});
+
+test('navigation labels scale to fit desktop and remain readable on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 720 });
+  await page.goto('/');
+
+  const desktopNav = await page.locator('.sidebar > nav').evaluate(nav => {
+    const links = Array.from(nav.querySelectorAll('.nav-links .nav-link'));
+    const navBounds = nav.getBoundingClientRect();
+    const lastLinkBounds = links[links.length - 1].getBoundingClientRect();
+    const accountsBounds = nav.querySelector('.accounts-nav-btn').getBoundingClientRect();
+    return {
+      fontSize: parseFloat(getComputedStyle(links[0]).fontSize),
+      linksFit: links.every(link => link.scrollWidth <= link.clientWidth),
+      labelsFit: links.every(link => link.getBoundingClientRect().height <= 40),
+      lastLinkInsideNav: lastLinkBounds.right <= navBounds.right,
+      accountsInsideNav: accountsBounds.right <= navBounds.right,
+      accountsDoNotOverlapLinks: accountsBounds.left >= lastLinkBounds.right
+    };
+  });
+
+  expect(desktopNav.fontSize).toBeLessThan(16);
+  expect(desktopNav.linksFit).toBeTruthy();
+  expect(desktopNav.labelsFit).toBeTruthy();
+  expect(desktopNav.lastLinkInsideNav).toBeTruthy();
+  expect(desktopNav.accountsInsideNav).toBeTruthy();
+  expect(desktopNav.accountsDoNotOverlapLinks).toBeTruthy();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const rootFontSize = await page.evaluate(() =>
+    parseFloat(getComputedStyle(document.documentElement).fontSize)
+  );
+  await expect.poll(() => page.locator('.sidebar .nav-link').first()
+    .evaluate(link => parseFloat(getComputedStyle(link).fontSize)))
+    .toBe(rootFontSize);
+});

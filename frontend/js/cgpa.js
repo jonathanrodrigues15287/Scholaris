@@ -128,9 +128,10 @@
         </button>
       </div>
       <div class="cgpa-result-box">
-        <span id="sgpa-result-${semester.id}">—</span>
+        <span class="semester-sgpa-result">—</span>
       </div>
     `;
+    card.querySelector('.semester-sgpa-result').id = `sgpa-result-${String(semester.id)}`;
 
     const rowsContainer = card.querySelector('.cgpa-rows');
     
@@ -179,8 +180,8 @@
     if (subject.code) div.dataset.code = subject.code;
     div.innerHTML = `
       <input type="text" class="form-control subj-name" placeholder="e.g. Maths" value="${escapeHtml(subject.name)}">
-      <input type="number" class="form-control subj-credits" placeholder="Credits" min="0.5" max="10" step="0.5" value="${subject.credits}">
-      <input type="number" class="form-control subj-grade" placeholder="Grade pts" min="0" max="10" step="0.1" value="${subject.grade}">
+      <input type="number" class="form-control subj-credits" placeholder="Credits" min="0.5" max="10" step="0.5" value="${escapeHtml(subject.credits)}">
+      <input type="number" class="form-control subj-grade" placeholder="Grade pts" min="0" max="10" step="0.1" value="${escapeHtml(subject.grade)}">
       <button class="icon-btn delete-btn remove-row-btn" title="Remove subject">
         <i class="ph ph-trash"></i>
       </button>

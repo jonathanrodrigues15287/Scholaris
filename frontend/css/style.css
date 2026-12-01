@@ -82,7 +82,7 @@ body {
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 0 32px;
+  padding: 0 clamp(12px, 2vw, 32px);
   border-bottom: 1px solid var(--border-color);
   transition: background-color 0.3s ease, transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 100;
@@ -90,14 +90,14 @@ body {
 }
 
 .logo {
-  font-size: 1.5rem;
+  font-size: clamp(1.1rem, 2vw, 1.5rem);
   font-weight: 800;
   color: #94a3b8;
-  margin-right: 32px;
-  padding: 0 12px;
+  margin-right: clamp(8px, 2vw, 32px);
+  padding: 0 clamp(4px, 0.75vw, 12px);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: clamp(6px, 0.75vw, 12px);
   letter-spacing: -0.5px;
 }
 
@@ -148,14 +148,16 @@ body {
 .nav-link {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 10px;
+  gap: clamp(4px, 0.5vw, 8px);
+  padding: 10px clamp(4px, 0.7vw, 10px);
   color: var(--text-secondary);
   text-decoration: none;
   border-radius: 8px;
+  font-size: clamp(0.7rem, 1.1vw, 1rem);
   font-weight: 500;
   transition: all 0.2s ease;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .nav-link:hover,
@@ -176,15 +178,16 @@ body {
 .accounts-nav-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: clamp(4px, 0.5vw, 8px);
   margin-left: auto;
-  padding: 10px 12px;
+  padding: 10px clamp(6px, 0.85vw, 12px);
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
   font: inherit;
+  font-size: clamp(0.7rem, 1.1vw, 1rem);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -401,6 +404,11 @@ body.sidebar-open .sidebar-overlay {
   .sidebar .nav-item,
   .sidebar .nav-link {
     width: 100% !important;
+  }
+
+  .sidebar .nav-link {
+    font-size: 1rem !important;
+    white-space: normal !important;
   }
 
   .sidebar-overlay {

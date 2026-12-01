@@ -138,7 +138,7 @@
           <li class="mock-list-item session-history-item">
             <div class="session-history-heading">
               <span class="session-history-task">${h.task ? escapeHtml(h.task) : 'Focus Session'}</span>
-              <span class="badge badge-blue">${h.duration} min</span>
+              <span class="badge badge-blue">${escapeHtml(h.duration)} min</span>
             </div>
             <span class="session-history-date"><i class="ph ph-calendar"></i> ${dateStr}, ${timeStr}</span>
           </li>
@@ -221,7 +221,7 @@
       const suggestionsEl = document.getElementById('study-suggestions-list');
       if (suggestionsEl) {
         suggestionsEl.innerHTML = suggestions.length
-          ? suggestions.map(item => `<li class="mock-list-item"><strong>${escapeHtml(item.title)}</strong><span class="text-secondary">${escapeHtml(item.reason)} · ${item.duration_minutes} min</span></li>`).join('')
+          ? suggestions.map(item => `<li class="mock-list-item"><strong>${escapeHtml(item.title)}</strong><span class="text-secondary">${escapeHtml(item.reason)} · ${escapeHtml(item.duration_minutes)} min</span></li>`).join('')
           : '<li class="mock-list-item empty-state">No urgent study recommendations.</li>';
       }
       Scholaris.events?.emit('study-updated');
