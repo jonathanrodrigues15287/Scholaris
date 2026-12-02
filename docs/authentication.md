@@ -32,6 +32,10 @@ The access and refresh cookies are `HttpOnly`, `SameSite=Lax`, and use the
 configured `COOKIE_DOMAIN`. `Secure` is enabled automatically in production
 unless `COOKIE_SECURE` is explicitly configured.
 
+For local development, keep the frontend and API on the same hostname:
+`localhost` or `127.0.0.1`. The frontend selects the API hostname from its
+current local hostname so session cookies remain same-site.
+
 ## CSRF protection
 
 Cookie-authenticated state-changing requests must send

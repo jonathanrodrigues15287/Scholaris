@@ -63,17 +63,14 @@ source .venv/bin/activate
 Open a terminal in the repository root and run:
 
 ```powershell
-cd backend
-$env:PYTHONPATH = "."
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --app-dir backend --reload
 ```
 
-On macOS or Linux, use `PYTHONPATH=.` before the command:
-
-```bash
-cd backend
-PYTHONPATH=. uvicorn app.main:app --reload
-```
+The API checks database connectivity at startup. On Windows, if the configured
+database is a local PostgreSQL instance and its service is stopped, the API
+attempts to start that service before accepting requests. If the database
+remains unavailable, startup fails with an explicit error. No Docker setup is
+required.
 
 The API is available at `http://localhost:8000`.
 

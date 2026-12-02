@@ -1,6 +1,9 @@
+import asyncio
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -9,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.core.config import settings
+from app.core.database import ensure_database_online, is_database_online
 from app.core.exceptions import DomainError
 from app.core.logging import current_request_id
 from app.jobs.deadline_email_scheduler import get_deadline_scheduler_status
@@ -22,6 +26,13 @@ from app.schemas.common import ErrorResponse
 logger = logging.getLogger(__name__)
 
 API_PREFIX = "/api/v1"
+
+
+@asynccontextmanager
+async def app_lifespan(application: FastAPI) -> AsyncIterator[None]:
+	await asyncio.to_thread(ensure_database_online)
+	async with deadline_email_lifespan(application):
+		yield
 
 
 def _error_response(
@@ -53,7 +64,7 @@ app = FastAPI(
 	redoc_url=f"{API_PREFIX}/redoc",
 	openapi_url=f"{API_PREFIX}/openapi.json",
 	swagger_ui_oauth2_redirect_url=f"{API_PREFIX}/docs/oauth2-redirect",
-	lifespan=deadline_email_lifespan,
+	lifespan=app_lifespan,
 	responses={
 		400: {"model": ErrorResponse},
 		401: {"model": ErrorResponse},
@@ -149,10 +160,15 @@ for router in (
 
 
 @app.get(f"{API_PREFIX}/health", tags=["system"], response_model=dict[str, object])
-def health_check():
+def health_check(response: Response):
 	scheduler = get_deadline_scheduler_status()
-	degraded = scheduler["state"] in {"failed", "degraded"}
+	database_online = is_database_online()
+	if not database_online:
+		response.status_code = 503
+		logger.warning("Health check reports database offline")
+	degraded = scheduler["state"] in {"failed", "degraded"} or not database_online
 	return {
 		"status": "degraded" if degraded else "ok",
+		"database": {"status": "online" if database_online else "offline"},
 		"deadline_email": scheduler,
 	}

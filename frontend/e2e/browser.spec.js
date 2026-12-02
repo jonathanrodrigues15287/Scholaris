@@ -144,6 +144,68 @@ test('malformed assignment priority cannot inject markup or attributes', async (
   await expect.poll(() => page.evaluate(() => window.__xssProbe)).toBe(false);
 });
 
+test('CGPA empty state renders a working add-semester button', async ({ page }) => {
+  await page.goto('/');
+  await page.click('[data-target="cgpa"]');
+  await page.evaluate(() => {
+    window.ScholarisStateApi.set('academicRecords', [], { persist: true });
+    window.Scholaris.utils.render.cgpa();
+  });
+
+  const addSemesterButton = page.locator('#cgpa-empty-add-btn');
+  await expect(addSemesterButton).toHaveText('Add Semester');
+  await addSemesterButton.click();
+  await expect(page.locator('.semester-card')).toHaveCount(1);
+});
+
+test('Add Subject appends an editable subject row', async ({ page }) => {
+  await page.goto('/');
+  await page.click('[data-target="cgpa"]');
+  await page.evaluate(() => {
+    window.__academicRecordsRefreshes = 0;
+    window.__semesterCreateStarted = false;
+    window.__releaseSemesterCreate = null;
+    const api = window.ScholarisApi;
+    api.isAuthenticated = () => true;
+    api.createAcademicSemester = async () => {
+      window.__semesterCreateStarted = true;
+      await new Promise(resolve => { window.__releaseSemesterCreate = resolve; });
+      return { id: 42 };
+    };
+    api.getAcademicRecords = async () => {
+      window.__academicRecordsRefreshes += 1;
+      return {
+        semesters: [{
+          id: 42,
+          name: 'Semester 1',
+          academic_year: '2025',
+          semester_number: 1,
+          courses: []
+        }]
+      };
+    };
+    window.ScholarisStateApi.set('academicRecords', [{
+      id: 'test-semester',
+      name: 'Semester 1',
+      academicYear: '2025',
+      semesterNumber: 1,
+      subjects: []
+    }], { persist: true });
+    window.Scholaris.utils.render.cgpa();
+  });
+
+  await page.click('.add-subject-btn');
+
+  await expect(page.locator('.cgpa-row')).toHaveCount(1);
+  await expect(page.locator('.cgpa-row .subj-name')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__semesterCreateStarted)).toBe(true);
+  await expect(page.locator('#semesters-container')).toHaveAttribute('aria-busy', 'true');
+  await page.evaluate(() => window.__releaseSemesterCreate());
+  await expect(page.locator('#semesters-container')).toHaveAttribute('aria-busy', 'false');
+  await expect.poll(() => page.evaluate(() => window.__academicRecordsRefreshes)).toBe(0);
+  await expect(page.locator('.cgpa-row')).toHaveCount(1);
+});
+
 test('navigation labels scale to fit desktop and remain readable on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 720 });
   await page.goto('/');

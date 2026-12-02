@@ -19,5 +19,4 @@ test-results/
 
 .DS_Store
 Thumbs.db
-
-docs/xss-review.md
+test-results/feature-test-report.md

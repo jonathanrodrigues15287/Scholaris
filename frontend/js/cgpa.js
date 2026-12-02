@@ -259,9 +259,8 @@
           'ph ph-calculator',
           'No semesters added yet',
           'Add your first semester to start calculating your SGPA and CGPA.',
-          `<button class="btn" id="cgpa-empty-add-btn">
-             <i class="ph ph-plus" aria-hidden="true"></i> Add Semester
-           </button>`
+          'Add Semester',
+          'cgpa-empty-add-btn'
         );
         semestersContainer.appendChild(ul);
         // Wire up the empty-state add button
@@ -362,7 +361,10 @@
             }
           }
         }
-        await hydrateFromBackend();
+        const hasIncompleteSubjects = semesters.some(semester =>
+          semester.subjects.some(subject => !subject.name || !subject.credits || subject.grade === '')
+        );
+        if (!hasIncompleteSubjects) await hydrateFromBackend();
         Scholaris.utils.toast?.('Academic records saved to your account.');
       } catch (error) {
         Scholaris.utils.toast?.(error.message, 'error');

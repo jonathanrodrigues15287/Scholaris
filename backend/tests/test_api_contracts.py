@@ -194,6 +194,28 @@ def test_unauthenticated_assignment_requests_return_401(client):
     assert client.delete("/api/v1/assignments/1").status_code == 401
 
 
+def test_newly_registered_user_can_login_with_email(client):
+    registration = client.post(
+        "/api/v1/auth/register",
+        json={
+            "username": "email-login",
+            "email": "email-login@example.com",
+            "name": "Email Login",
+            "password": "StrongPassword1!",
+        },
+    )
+    assert registration.status_code == 201
+
+    login = client.post(
+        "/api/v1/auth/login",
+        data={"username": "email-login@example.com", "password": "StrongPassword1!"},
+    )
+
+    assert login.status_code == 200
+    assert login.json()["authenticated"] is True
+    assert login.json()["user"]["email"] == "email-login@example.com"
+
+
 def test_authenticated_mutation_without_csrf_returns_forbidden(client):
     registered = client.post(
         "/api/v1/auth/register",

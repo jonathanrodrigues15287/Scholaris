@@ -3,7 +3,8 @@
   const Scholaris = window.Scholaris = window.Scholaris || { utils: {} };
   const { createId } = window.ScholarisUtils;
   const ScholarisStateApi = window.ScholarisStateApi;
-  const API_BASE = localStorage.getItem('scholaris_api_base') || 'http://localhost:8000/api/v1';
+  const apiHost = window.location.hostname === '127.0.0.1' ? '127.0.0.1' : 'localhost';
+  const API_BASE = localStorage.getItem('scholaris_api_base') || `http://${apiHost}:8000/api/v1`;
   const USER_KEY = 'scholaris_api_user';
   const QUEUE_KEY = 'scholaris_sync_queue';
   const SYNC_STATE_KEY = 'scholaris_sync_state';
@@ -356,7 +357,7 @@
     const beforeCurrentCount = beforeRaw.filter(operation => operation.userId === currentUserId).length;
     const afterCurrentCount = next.filter(operation => operation.userId === currentUserId).length;
     const removed = beforeCurrentCount - afterCurrentCount;
-    writeQueue(next);
+    if (next.length !== before.length) writeQueue(next);
     if (removed) {
       Scholaris.events?.emit('sync-queue-cleaned', {
         removed,

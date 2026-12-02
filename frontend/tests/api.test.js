@@ -4,15 +4,28 @@ const test = require('node:test');
 const vm = require('node:vm');
 const { loadBusiness } = require('./test-utils');
 
-function loadApi(fetch, { initialStorage = {}, now = null, online = true } = {}) {
+function loadApi(fetch, {
+  initialStorage = {},
+  now = null,
+  online = true,
+  hostname = 'localhost',
+  onSyncStateChanged = null
+} = {}) {
   const values = new Map();
   for (const [key, value] of Object.entries(initialStorage)) {
     values.set(key, typeof value === 'string' ? value : JSON.stringify(value));
   }
   let id = 0;
+  const events = {
+    on() {},
+    emit(name, detail) {
+      if (name === 'sync-state-changed') onSyncStateChanged?.(detail);
+    }
+  };
   const window = {
-    Scholaris: { utils: { business: loadBusiness() } },
+    Scholaris: { utils: { business: loadBusiness() }, events },
     ScholarisUtils: { createId: prefix => `${prefix}-${++id}` },
+    location: { hostname },
     addEventListener() {}
   };
   const context = {
@@ -65,6 +78,37 @@ test('falls back to HTTP status when an API response has no payload', () => {
   assert.equal(error.details.length, 0);
 });
 
+test('uses the frontend loopback hostname for API requests', async () => {
+  const urls = [];
+  const api = loadApi(async url => {
+    urls.push(url);
+    const path = new URL(url).pathname.replace('/api/v1', '');
+    if (path === '/auth/me') return jsonResponse(401, {});
+    if (path === '/auth/login') return jsonResponse(200, { user: { id: 7 } });
+    if (path === '/courses') return jsonResponse(200, { items: [{ id: 1 }] });
+    return jsonResponse(404, {});
+  }, { hostname: '127.0.0.1' });
+
+  await new Promise(resolve => setImmediate(resolve));
+  await api.login('student@example.com', 'password');
+
+  assert.ok(urls.length > 0);
+  assert.ok(urls.every(url => url.startsWith('http://127.0.0.1:8000/api/v1/')));
+});
+
+test('sync queue cleanup does not recursively emit state changes when nothing is removed', () => {
+  let api;
+  let syncStateChanges = 0;
+  api = loadApi(async () => jsonResponse(401, {}), {
+    onSyncStateChanged: () => {
+      syncStateChanges += 1;
+      api.cleanupSyncQueue();
+    }
+  });
+
+  assert.equal(api.cleanupSyncQueue(), 0);
+  assert.equal(syncStateChanges, 0);
+});
 
 test('assignment conflict resolution supports merge, keep-mine, and use-server', async () => {
   const requests = [];
